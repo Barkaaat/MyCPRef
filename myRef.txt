@@ -1,0 +1,519 @@
+int dx[]={-1,+0,+0,+1,-1,+1,+1,-1};
+int dy[]={+0,-1,+1,+0,+1,+1,-1,-1};
+
+//    pair in unordred map
+struct hash_pair {
+      template <class T1, class T2>
+      size_t operator()(const pair<T1, T2>& p) const
+      {
+            auto hash1 = hash<T1>{}(p.first);
+            auto hash2 = hash<T2>{}(p.second);
+            
+            if (hash1 != hash2) {
+                  return hash1 ^ hash2;
+            }
+            
+            return hash1;
+      }
+};
+
+==========> Math
+int gcd(int x, int y) { return (x ? gcd(y % x, x) : y); }
+int lcm(int x, int y) { return ((x * y) / gcd(x, y)); }
+int add(int a, int b) { return ((a % M) + (b % M) + 2 * M) % M; }
+int mul(int a, int b) { return (a % M) * (b % M) % M; }
+
+
+int f[N];
+void run() {
+      f[0]=1;
+      for (int i=1; i<N; i++) f[i] = f[i - 1] * i % MOD;
+}
+int mdpow(int a, int b) {
+      if (!b)return 1;
+      if (b & 1) return a * mdpow(a * a % MOD, b>>1) % MOD;
+      return mdpow(a * a % MOD, b>>1) % MOD;
+}
+int nCr(int n, int r) {
+      if (n < r)return 0;
+      return f[n] * mdpow(f[r], MOD - 2) % MOD * mdpow(f[n - r], MOD - 2) % MOD;
+}
+
+
+int fact[N], invfact[N];
+int mpow(int a, int b, int m) {
+      int res = 1;
+      while(b) {
+      if (b&1) res = 1LL*res*a%m;
+            a = 1LL*a*a%m, b/=2;
+            }
+      return res;
+}
+void pre() {
+      fact[0] = invfact[0] = 1;
+      for (int i = 1; i < N; i++) {
+            fact[i] = 1LL*fact[i-1]*i%mod;
+            invfact[i] = mpow(fact[i], mod-2, mod);
+      }
+}
+int nCr(int n, int r) {
+      if (r > n) return 0;
+      return 1LL*fact[n]*invfact[r]%mod*invfact[n-r]%mod;
+}
+
+
+---------------------------------------------------------------------------------
+
+==========> String
+vector<int> pre_fun(string &s) {
+      int n=sz(s);
+      vector<int> prf(n);
+      for (int i=1; i<n; i++) {
+            int j=prf[i-1];
+            while (j>0 && s[j] != s[i]) j=prf[j-1];
+            if (s[i] == s[j]) j++;
+            prf[i]=j;
+      }
+      return prf;
+}
+void kmp(string &s, string &c, vector<int> &prf) {
+      int n=sz(s), m=sz(c);
+      for (int i=0, j=0; i<n; i++) {
+            while (j>0 && c[j] != s[i]) j=prf[j-1];
+            
+            if (s[i] == c[j]) j++;
+            
+            if (j == m) {
+                  cout<<i+1-j<<'\n';
+                  j=prf[j-1];
+            }
+      }
+}
+
+struct TrieNode {
+      map<char, TrieNode*> link;
+      bool leaf;
+      int cnt;
+      
+      TrieNode() {
+            leaf=false;
+            cnt=0;
+      }
+};
+class Trie {
+public:
+      TrieNode* root;
+      Trie() {
+            root = new TrieNode();
+      }
+      
+      void insert(string &s) {
+            TrieNode* node=root;
+            for (auto it:s) {
+                  if (!node->link.count(it)) {
+                        node->link[it]=new TrieNode();
+                  }
+                  node=node->link[it];
+                  node->cnt++;
+            }
+            node->leaf=true;
+      }
+      
+      int count(string &s, int n) {
+            TrieNode* node=root;
+            for (auto it:s) {
+                  node=node->link[it];
+            }
+            return node->cnt != n;
+      }
+      
+      set<string> match(string s) {
+            set<string> ans;
+            TrieNode* node=root;
+            for (auto it:s) {
+                  if (!node->link.count(it)) return ans;
+                  node=node->link[it];
+            }
+            
+            queue<pair<TrieNode*, string>> q;
+            q.push({node, s});
+            while (sz(q)) {
+                  node=q.front().f;
+                  s=q.front().s;
+                  q.pop();
+                  if (node->leaf) {
+                        ans.insert(s);
+                  }
+                  for (auto it:node->link) {
+                        q.push({it.s, s+it.f});
+                  }
+            }
+            
+            return ans;
+      }
+      
+      void print() {
+            queue<pair<TrieNode*, string>> q;
+            q.push({root, ""});
+            while (q.size()) {
+                  auto [node, s]=q.front();
+                  q.pop();
+                  if (node->leaf) cout<<s<<'\n';
+                  for (auto it:node->link) {
+                        q.push({it.s, s+it.f});
+                  }
+            }
+      }
+};
+
+
+#define MOD 2000000011ll
+#define BASE 53ll
+#define BASE_INV 1283018875ll   // pow(BASE, MOD-2)%MOD
+
+ll fastpow(ll num, ll p) {
+      if (p == 0)
+            return 1;
+      if (p % 2)
+            return (num % MOD * fastpow(num, p - 1)) % MOD;
+      ll a = fastpow(num, p / 2);
+      return (a * a) % MOD;
+}
+
+ll removeAt(ll code, int idx, int val) {
+      return (code - (val * fastpow(BASE, idx)) % MOD + MOD) % MOD;
+}
+
+ll addAt(ll code, int idx, int val) {
+      return (code + (val * fastpow(BASE, idx)) % MOD) % MOD;
+}
+
+ll shiftLeft(ll code) {
+      return (code * BASE) % MOD;
+}
+
+ll shiftRight(ll code) {
+      return (code * BASE_INV) % MOD;
+}
+
+---------------------------------------------------------------------------------
+
+==========> DS
+struct Node {
+      int sum;
+      int prf;
+      int suf;
+      int mx;
+      
+      Node():sum(0), prf(0), suf(0), mx(0) {}
+      
+      Node(int val) {
+            sum=val;
+            prf=suf=mx=max(val, 0ll);
+      }
+};
+
+Node operator+(const Node &l, const Node &r) {
+      Node ans;
+      ans.sum=l.sum+r.sum;
+      ans.prf=max(l.prf, l.sum+r.prf);
+      ans.suf=max(r.suf, r.sum+l.suf);
+      ans.mx=max({l.mx, r.mx, l.suf+r.prf});
+      return ans;
+}
+
+class SegmentTree {
+private:
+      int sz;
+      vector<Node> seg;
+      vector<Node> lazy;
+public:
+      SegmentTree(int sz){
+            this->sz = sz;
+            seg.assign(sz*4, Node());
+            lazy.assign(sz*4, Node(-1));
+            build(0, 0, sz-1);
+      }
+      
+      void build(int lv, int l, int r) {
+            if (l == r) {
+                  seg[lv]=Node(a[l]);
+                  return;
+            }
+            
+            int mid = (l + r) / 2;
+            build(2*lv+1, l, mid);
+            build(2*lv+2, mid+1, r);
+            
+            seg[lv] = seg[2*lv+1] + seg[2*lv+2];
+      }
+      
+      void propagate(int lv, int l, int r){
+            if (~lazy[lv].sum) {
+                  seg[lv]=lazy[lv].sum*(r+1-l);
+                  if (l != r) lazy[lv*2+1]=lazy[lv*2+2]=Node(lazy[lv].sum);
+                  lazy[lv].sum=-1;
+            }
+      }
+      
+      Node query(int l, int r) {
+            return query(l, r, 0, 0, sz-1);
+      }
+      Node query(int ql, int qr, int lv, int l, int r) {
+            propagate(lv, l, r);
+            if (l > qr || r < ql) return Node();
+            if (l >= ql && r <= qr) return seg[lv];
+            
+            int mid = (l + r) / 2;
+            return query(ql, qr, 2*lv+1, l, mid) + query(ql, qr, 2*lv+2, mid+1, r);
+      }
+      
+      void update(int l, int r, int val) {
+            update(l, r, 0, 0, sz-1, val);
+      }
+      void update(int ql, int qr, int lv, int l, int r, int val) {
+            propagate(lv, l, r);
+            if (l > qr || r < ql) return;
+            if (l >= ql && r <= qr) {
+                  lazy[lv]=val;
+                  propagate(lv, l, r);
+                  return;
+            }
+            
+            int mid = (l + r) / 2;
+            update(ql, qr, lv*2+1, l, mid, val);
+            update(ql, qr, lv*2+2, mid+1, r, val);
+            
+            seg[lv] = seg[2*lv+1] + seg[2*lv+2];
+      }
+};
+
+
+struct Node {
+      int mx;
+      Node():mx(0) {}
+      Node(int mx):mx(mx) {}
+};
+
+Node operator+(const Node &l, const Node &r) {
+      return Node(max(l.mx, r.mx));
+}
+
+class SegmentTree {
+private:
+      int sz;
+      vector<Node> seg;
+public:
+      SegmentTree(int sz){
+            this->sz = sz;
+            seg.assign(sz*4, Node());
+            build(0, 0, sz-1);
+      }
+      
+      void build(int lv, int l, int r) {
+            if (l == r) {
+                  seg[lv]=Node(a[l]);
+                  return;
+            }
+            
+            int mid = (l + r) / 2;
+            build(2*lv+1, l, mid);
+            build(2*lv+2, mid+1, r);
+            
+            seg[lv] = seg[2*lv+1] + seg[2*lv+2];
+      }
+      
+      
+      Node query(int l, int r) {
+            return query(l, r, 0, 0, sz-1);
+      }
+      Node query(int ql, int qr, int lv, int l, int r) {
+            if (l > qr || r < ql) return Node();
+            if (l >= ql && r <= qr) return seg[lv];
+            
+            int mid = (l + r) / 2;
+            return query(ql, qr, 2*lv+1, l, mid) + query(ql, qr, 2*lv+2, mid+1, r);
+      }
+};
+
+//    0 based
+struct Node{
+      int val;
+      Node(): val(-1e9){}
+      Node(int val): val(val){}
+};
+
+Node operator+(Node &l, Node &r) {
+      return Node(max(l.val, r.val));
+}
+
+class SparseTable {
+private:
+      vector<vector<Node>> st;
+      vector<int> lg;
+public:
+      SparseTable(vector<int> &a) {
+            int sz=a.size();
+            st.assign(25, vector<Node>(sz+9));
+            lg.assign(sz+9, 0);
+            lg[0]=-2;
+            
+            for (int i=0; i<sz; i++) st[0][i]=Node(a[i]), lg[i]=lg[(i>>1)]+1;
+            lg[sz+1]=lg[sz+1>>1]+1;
+            for (int i=1; i<22; i++) {
+                  for (int j=0; j+(1<<i)<=sz; j++) {
+                        st[i][j]=st[i-1][j]+st[i-1][j+(1<<(i-1))];
+                  }
+            }
+      }
+      
+      Node query1(int l, int r) {
+            Node ans;
+            int len=r+1-l;
+            for (int i=22; ~i; i--) {
+                  if ((len>>i) & 1) {
+                        ans=ans+st[i][l];
+                        l+=(1<<i);
+                  }
+            }
+            return ans;
+      }
+      
+//    for MIN or MAX
+      Node query2(int l, int r) {
+            int i=lg[r+1-l];
+            return Node(st[i][l]+st[i][r-(1<<i)+1]);
+      }
+};
+
+class DSU{
+private:
+      vector<int> rnk, par, ops;
+public:
+      DSU(int n) {
+            for (int i=0; i<=n; i++) {
+                  ops.push_back(0);
+                  rnk.push_back(1);
+                  par.push_back(i);
+            }
+      }
+      
+      int find(int u) {
+            return par[u]=u == par[u]? u:find(par[u]);
+      }
+      
+      void link(int u, int v) {
+            if (rnk[u] < rnk[v]) swap(u, v);
+            par[v]=u;
+            if (rnk[u] == rnk[v]) rnk[u]++;
+      }
+      
+      bool unio(int u, int v) {
+            u=find(u), v=find(v);
+            if (u != v) link(u, v);
+            return u == v;
+      }
+};
+
+#include <bits/stdc++.h>
+
+using namespace std;
+
+void in() {
+#ifndef ONLINE_JUDGE
+      //    freopen("transform.in", "r", stdin);
+      //      freopen("output.txt", "w", stdout);
+#endif
+
+      cin.tie(0);
+      cout.tie(0);
+      ios::sync_with_stdio(0);
+}
+
+#define int long long
+#define f       first
+#define s       second
+#define re(f)   return void (f)
+#define sz(f)   int32_t(f.size())
+#define all(f)  f.begin(), f.end()
+#define alr(f)  f.rbegin(), f.rend()
+
+const int N = 2e5 + 9, MOD = 1e9 + 7, M = 1e18; // 998244353
+
+void solvE(int tc) {
+
+}
+
+
+signed main() {
+      in();
+      
+      int t = 1;
+      cin >> t;
+      for (int tc = 1; tc <= t; tc++) {
+            solvE(tc);
+            if (tc != t) cout << '\n';
+      }
+}
+
+// 1-based indexed segmented tree defined recursively
+static constexpr int N=256;
+int seg[N];// as global variable
+struct segTree{
+      unsigned n;
+      segTree(vector<int>& A) : n(A.size()){
+            build(A, 1, 0, n-1);// seg must be cleared 
+      }
+      ~segTree(){// destructor
+            fill(seg, seg+(2u*bit_ceil(n)), 0); // clear seg for the next use
+      }
+      void build(vector<int>& A, int idx, int l, int r) {
+            if (l==r) 
+                  seg[idx]=A[l];
+            else{
+                  const int m=(l+r)/2;
+                  build(A, 2*idx, l, m);
+                  build(A, 2*idx+1, m+1, r);
+                  seg[idx]=max(seg[2*idx], seg[2*idx+1]);
+            }
+      }
+      // search & update recursively
+      int search(int idx, int l, int r, int k) {
+            if (seg[idx]<k) return -1;
+            if (l==r) {
+                  seg[idx]=-1;// no more use
+                  return l;
+            }
+            
+            const int m=(l+r)/2;
+            int pos;
+            
+            if (seg[2*idx]>=k) pos=search(2*idx, l, m, k);
+            else pos=search(2*idx+1, m+1, r, k);
+            
+            seg[idx]=max(seg[2*idx], seg[2*idx+1]);
+            return pos;
+      }
+};
+
+class Solution {
+public:
+      static int numOfUnplacedFruits(vector<int>& fruits, vector<int>& baskets) {
+            const int n=fruits.size();
+            int ans=0;
+            segTree tree(baskets);
+            
+            for (auto x: fruits)
+                  if (tree.search(1, 0, n-1, x)==-1)
+                        ans++;
+                        
+            return ans;
+      }
+};
+
+auto init = []() {
+      ios::sync_with_stdio(false);
+      cin.tie(nullptr);
+      cout.tie(nullptr);
+      return 'c';
+}();
